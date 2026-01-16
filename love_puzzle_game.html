@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>DECRYPT_SYSTEM // 30天纪念日</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0a;
+            color: #00ff41;
+            font-family: 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Digital Rain Background */
+        #matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.15;
+        }
+
+        /* Terminal Container */
+        .terminal {
+            position: relative;
+            z-index: 1;
+            width: 90%;
+            max-width: 800px;
+            background: rgba(0, 0, 0, 0.95);
+            border: 2px solid #00ff41;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.3),
+                        inset 0 0 60px rgba(0, 255, 65, 0.05);
+        }
+
+        /* Terminal Header */
+        .terminal-header {
+            border-bottom: 1px solid #00ff41;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .terminal-title {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px #00ff41;
+        }
+
+        /* Level Indicator */
+        .level-indicator {
+            display: flex;
+            gap: 8px;
+        }
+
+        .level-dot {
+            width: 12px;
+            height: 12px;
+            border: 2px solid #00ff41;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+
+        .level-dot.active {
+            background: #00ff41;
+            box-shadow: 0 0 10px #00ff41;
+        }
+
+        .level-dot.completed {
+            background: #00ffff;
+            border-color: #00ffff;
+            box-shadow: 0 0 10px #00ffff;
+        }
+
+        /* Content Area */
+        .content-area {
+            min-height: 200px;
+            margin-bottom: 25px;
+        }
+
+        .clue-text {
+            font-size: 16px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            text-shadow: 0 0 5px rgba(0, 255, 65, 0.5);
+        }
+
+        .encrypted-text {
+            color: #00ffff;
+            font-size: 18px;
+            margin: 20px 0;
+            padding: 15px;
+            border-left: 3px solid #00ffff;
+            background: rgba(0, 255, 255, 0.05);
+            word-break: break-all;
+        }
+
+        /* Cursor Effect */
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 20px;
+            background: #00ff41;
+            animation: blink 1s infinite;
+            vertical-align: middle;
+            margin-left: 5px;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        /* Input Area */
+        .input-area {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .prompt {
+            color: #00ff41;
+            font-size: 18px;
+            text-shadow: 0 0 5px #00ff41;
+        }
+
+        #answer-input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #008f11;
+            color: #00ff41;
+            padding: 12px 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        #answer-input:focus {
+            border-color: #00ff41;
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.3);
+        }
+
+        #answer-input.error {
+            border-color: #ff3333;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* Buttons */
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: transparent;
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            padding: 10px 25px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:hover {
+            background: #00ff41;
+            color: #0a0a0a;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.5);
+        }
+
+        /* Feedback Messages */
+        .feedback {
+            margin-top: 15px;
+            padding: 15px;
+            border-left: 3px solid;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .feedback.show {
+            opacity: 1;
+        }
+
+        .feedback.success {
+            border-color: #00ffff;
+            color: #00ffff;
+            background: rgba(0, 255, 255, 0.1);
+        }
+
+        .feedback.error {
+            border-color: #ff3333;
+            color: #ff3333;
+            background: rgba(255, 51, 51, 0.1);
+        }
+
+        .feedback.hint {
+            border-color: #ffff00;
+            color: #ffff00;
+            background: rgba(255, 255, 0, 0.1);
+        }
+
+        /* Celebration Screen */
+        .celebration {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .celebration.active {
+            display: block;
+            animation: fadeIn 1s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .celebration h1 {
+            font-size: 36px;
+            margin-bottom: 30px;
+            color: #00ffff;
+            text-shadow: 0 0 20px #00ffff;
+        }
+
+        .celebration .answer {
+            font-size: 48px;
+            color: #ff00ff;
+            margin: 30px 0;
+            text-shadow: 0 0 30px #ff00ff;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .celebration .meaning {
+            font-size: 24px;
+            color: #ff69b4;
+            margin: 20px 0;
+            text-shadow: 0 0 15px #ff69b4;
+        }
+
+        .celebration .message {
+            font-size: 20px;
+            margin-top: 40px;
+            color: #00ff41;
+            line-height: 2;
+        }
+
+        .hearts {
+            font-size: 40px;
+            margin: 20px 0;
+            animation: heartbeat 1.5s infinite;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        /* Fireworks Canvas */
+        #fireworks {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* Scan Line Effect */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15),
+                rgba(0, 0, 0, 0.15) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+        }
+
+        /* Responsive Design */
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+                align-items: flex-start;
+                padding-top: 20px;
+            }
+
+            .terminal {
+                padding: 20px;
+                width: 95%;
+                max-width: 100%;
+            }
+
+            .terminal-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .terminal-title {
+                font-size: 11px;
+                word-break: break-all;
+                line-height: 1.4;
+            }
+
+            .level-indicator {
+                align-self: flex-end;
+            }
+
+            .level-dot {
+                width: 14px;
+                height: 14px;
+            }
+
+            .content-area {
+                min-height: 150px;
+                margin-bottom: 20px;
+            }
+
+            .clue-text {
+                font-size: 15px;
+                line-height: 1.6;
+            }
+
+            .encrypted-text {
+                font-size: 16px;
+                padding: 12px;
+            }
+
+            .cursor {
+                width: 8px;
+                height: 18px;
+            }
+
+            #answer-input {
+                font-size: 16px;
+                padding: 14px 12px;
+                min-height: 48px;
+            }
+
+            .prompt {
+                font-size: 20px;
+            }
+
+            button {
+                padding: 14px 20px;
+                font-size: 15px;
+                min-height: 48px;
+                min-width: 120px;
+            }
+
+            .feedback {
+                font-size: 13px;
+                padding: 12px;
+            }
+
+            .celebration {
+                padding: 30px 15px;
+            }
+
+            .celebration h1 {
+                font-size: 24px;
+                margin-bottom: 20px;
+            }
+
+            .celebration .answer {
+                font-size: 32px;
+                margin: 20px 0;
+                word-break: break-all;
+            }
+
+            .celebration .meaning {
+                font-size: 18px;
+                margin: 15px 0;
+            }
+
+            .celebration .message {
+                font-size: 16px;
+            }
+
+            .hearts {
+                font-size: 32px;
+            }
+        }
+
+        /* Extra small devices (phones in portrait mode) */
+        @media (max-width: 380px) {
+            .terminal {
+                padding: 15px;
+            }
+
+            .terminal-title {
+                font-size: 10px;
+            }
+
+            .clue-text {
+                font-size: 14px;
+            }
+
+            .celebration h1 {
+                font-size: 20px;
+            }
+
+            .celebration .answer {
+                font-size: 28px;
+            }
+        }
+
+        .game-container {
+            display: block;
+        }
+
+        .game-container.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Digital Rain Background -->
+    <canvas id="matrix-bg"></canvas>
+
+    <!-- Scan Lines Effect -->
+    <div class="scanlines"></div>
+
+    <!-- Fireworks Canvas -->
+    <canvas id="fireworks"></canvas>
+
+    <!-- Terminal Window -->
+    <div class="terminal">
+        <!-- Game Container -->
+        <div class="game-container" id="game-container">
+            <!-- Terminal Header -->
+            <div class="terminal-header">
+                <div class="terminal-title">
+                    > DECRYPT_SYSTEM_V3.0 // 30_DAYS_ANNIVERSARY
+                </div>
+                <div class="level-indicator">
+                    <div class="level-dot active" id="dot-1"></div>
+                    <div class="level-dot" id="dot-2"></div>
+                    <div class="level-dot" id="dot-3"></div>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="content-area">
+                <div class="clue-text" id="clue-text"></div>
+                <div class="encrypted-text" id="encrypted-text" style="display: none;"></div>
+                <span class="cursor"></span>
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <span class="prompt">></span>
+                    <input type="text" id="answer-input" placeholder="输入答案..." autocomplete="off">
+                </div>
+                <div class="button-group">
+                    <button onclick="submitAnswer()">SUBMIT</button>
+                    <button onclick="showHint()">HINT</button>
+                </div>
+                <div class="feedback" id="feedback"></div>
+            </div>
+        </div>
+
+        <!-- Celebration Screen -->
+        <div class="celebration" id="celebration">
+            <h1>MISSION ACCOMPLISHED</h1>
+            <div class="hearts">❤️❤️❤️</div>
+            <div class="answer">wan ananan</div>
+            <div class="meaning">= 晚安爱你爱你爱你</div>
+            <div class="message">
+                彪彪 & 彬彬<br>
+                30天纪念日快乐！<br>
+                <small style="color: #00ffff; margin-top: 20px; display: block;">
+                    Since 12.15
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let currentLevel = 1;
+        let isTyping = false;
+        let isSubmitting = false;
+
+        // Level Data
+        const levels = {
+            1: {
+                clue: "第一关：破解藏头诗\n\n爱老虎油你知道\n老铁没你我就跑\n虎视眈眈把你找\n油菜花开你也笑\n\n每句首字连起来读...\n",
+                encrypted: "",
+                hint: "提示：看看每句诗的第一个字，连起来读",
+                answers: ["爱老虎油", "i love you", "iloveyou"],
+                successMsg: "ACCESS GRANTED - 爱老虎油！进入下一关..."
+            },
+            2: {
+                clue: "第二关：彬彬最喜欢（食物），\n\n人的话当然是彪彪啦~\n\n那食物是什么呢？\n",
+                encrypted: "",
+                hint: "提示：彬彬最爱的饮品，甜甜的",
+                answers: ["奶茶", "小甜水", "milk tea", "milktea"],
+                successMsg: "ACCESS GRANTED - 准备进入最终关卡..."
+            },
+            3: {
+                clue: "最终关：说出密码，证明你懂我...\n\n这是我们每晚互相说的话\n",
+                encrypted: "",
+                hint: "提示：wan ananan",
+                answers: ["wan ananan", "wanananan"],
+                successMsg: "ACCESS GRANTED - 解密完成！"
+            }
+        };
+
+        // DOM Elements
+        const clueText = document.getElementById('clue-text');
+        const encryptedText = document.getElementById('encrypted-text');
+        const answerInput = document.getElementById('answer-input');
+        const feedback = document.getElementById('feedback');
+        const gameContainer = document.getElementById('game-container');
+        const celebration = document.getElementById('celebration');
+
+        // Initialize Game
+        function initGame() {
+            loadLevel(1);
+            answerInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    submitAnswer();
+                }
+            });
+        }
+
+        // Load Level
+        function loadLevel(level) {
+            currentLevel = level;
+            isTyping = true;
+            isSubmitting = false;
+
+            // Clear previous content
+            clueText.innerHTML = '';
+            encryptedText.style.display = 'none';
+            encryptedText.textContent = '';
+            answerInput.value = '';
+            hideFeedback();
+            answerInput.classList.remove('error');
+
+            // Update level indicator
+            updateLevelIndicator();
+
+            // Type out clue
+            const levelData = levels[level];
+            typeWriter(levelData.clue, 0, () => {
+                isTyping = false;
+
+                // Show encrypted text if exists
+                if (levelData.encrypted) {
+                    encryptedText.style.display = 'block';
+                    typeWriterToElement(encryptedText, levelData.encrypted, 0);
+                }
+
+                answerInput.focus();
+            });
+        }
+
+        // Update Level Indicator
+        function updateLevelIndicator() {
+            for (let i = 1; i <= 3; i++) {
+                const dot = document.getElementById(`dot-${i}`);
+                dot.classList.remove('active', 'completed');
+
+                if (i < currentLevel) {
+                    dot.classList.add('completed');
+                } else if (i === currentLevel) {
+                    dot.classList.add('active');
+                }
+            }
+        }
+
+        // Typewriter Effect
+        function typeWriter(text, index, callback) {
+            if (index < text.length) {
+                clueText.innerHTML += text.charAt(index);
+                setTimeout(() => typeWriter(text, index + 1, callback), 30);
+            } else if (callback) {
+                callback();
+            }
+        }
+
+        // Typewriter to Element
+        function typeWriterToElement(element, text, index) {
+            if (index < text.length) {
+                element.textContent += text.charAt(index);
+                setTimeout(() => typeWriterToElement(element, text, index + 1), 50);
+            }
+        }
+
+        // Submit Answer
+        function submitAnswer() {
+            if (isTyping || isSubmitting) return;
+
+            const answer = answerInput.value.trim().toLowerCase();
+            const levelData = levels[currentLevel];
+
+            if (!answer) {
+                showFeedback('请输入答案', 'error');
+                return;
+            }
+
+            if (levelData.answers.includes(answer)) {
+                // Correct answer
+                isSubmitting = true;
+                showFeedback(levelData.successMsg, 'success');
+
+                setTimeout(() => {
+                    if (currentLevel < 3) {
+                        loadLevel(currentLevel + 1);
+                    } else {
+                        showCelebration();
+                    }
+                    isSubmitting = false;
+                }, 1500);
+            } else {
+                // Wrong answer
+                answerInput.classList.add('error');
+                showFeedback('ACCESS DENIED - 答案错误，请重试', 'error');
+
+                setTimeout(() => {
+                    answerInput.classList.remove('error');
+                }, 500);
+            }
+        }
+
+        // Show Hint
+        function showHint() {
+            const levelData = levels[currentLevel];
+            showFeedback(levelData.hint, 'hint');
+        }
+
+        // Show Feedback
+        function showFeedback(message, type) {
+            feedback.textContent = message;
+            feedback.className = `feedback ${type} show`;
+        }
+
+        // Hide Feedback
+        function hideFeedback() {
+            feedback.classList.remove('show');
+        }
+
+        // Show Celebration
+        function showCelebration() {
+            isSubmitting = false;
+            gameContainer.classList.add('hidden');
+            celebration.classList.add('active');
+            startFireworks();
+        }
+
+        // Digital Rain Background
+        function initMatrixRain() {
+            const canvas = document.getElementById('matrix-bg');
+            const ctx = canvas.getContext('2d');
+
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%^&*()';
+            const fontSize = 14;
+            const columns = canvas.width / fontSize;
+            const drops = [];
+
+            for (let i = 0; i < columns; i++) {
+                drops[i] = 1;
+            }
+
+            function draw() {
+                ctx.fillStyle = 'rgba(10, 10, 10, 0.05)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = '#00ff41';
+                ctx.font = fontSize + 'px monospace';
+
+                for (let i = 0; i < drops.length; i++) {
+                    const text = chars[Math.floor(Math.random() * chars.length)];
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    drops[i]++;
+                }
+            }
+
+            setInterval(draw, 33);
+        }
+
+        // Fireworks Effect
+        function startFireworks() {
+            const canvas = document.getElementById('fireworks');
+            const ctx = canvas.getContext('2d');
+
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const particles = [];
+            const colors = ['#ff00ff', '#00ffff', '#00ff41', '#ffff00', '#ff69b4'];
+
+            function createParticle(x, y) {
+                const particleCount = 100;
+                for (let i = 0; i < particleCount; i++) {
+                    const angle = (Math.PI * 2 * i) / particleCount;
+                    const velocity = 2 + Math.random() * 3;
+                    particles.push({
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * velocity,
+                        vy: Math.sin(angle) * velocity,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        alpha: 1,
+                        decay: 0.01 + Math.random() * 0.02
+                    });
+                }
+            }
+
+            function updateParticles() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.05; // gravity
+                    p.alpha -= p.decay;
+
+                    if (p.alpha <= 0) {
+                        particles.splice(i, 1);
+                    } else {
+                        ctx.globalAlpha = p.alpha;
+                        ctx.fillStyle = p.color;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                ctx.globalAlpha = 1;
+                requestAnimationFrame(updateParticles);
+            }
+
+            // Launch fireworks periodically
+            function launchFirework() {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * canvas.height * 0.5;
+                createParticle(x, y);
+            }
+
+            // Initial burst
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => launchFirework(), i * 300);
+            }
+
+            // Continue launching
+            setInterval(launchFirework, 1000);
+
+            updateParticles();
+        }
+
+        // Window resize handler
+        window.addEventListener('resize', () => {
+            const matrixCanvas = document.getElementById('matrix-bg');
+            matrixCanvas.width = window.innerWidth;
+            matrixCanvas.height = window.innerHeight;
+        });
+
+        // Start the game
+        window.onload = () => {
+            initMatrixRain();
+            initGame();
+        };
+    </script>
+</body>
+</html>
